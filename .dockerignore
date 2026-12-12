@@ -1,5 +1,6 @@
 .git
 .gitignore
+vendor/
 .env
 .env.*
 controllers/bd.local.php

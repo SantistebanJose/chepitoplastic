@@ -47,6 +47,7 @@ final class PublicController
 
     public function descargarCatalogoPdf(): void
     {
+        $errorId = bin2hex(random_bytes(4));
         ini_set('display_errors', '0');
         error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 
@@ -68,6 +69,9 @@ final class PublicController
             $options->set('allowedRemoteHosts', ['res.cloudinary.com']);
             $options->set('chroot', realpath(__DIR__ . '/..'));
             $options->set('defaultFont', 'DejaVu Sans');
+            $options->set('tempDir', '/tmp/dompdf');
+            $options->set('fontDir', '/tmp/dompdf');
+            $options->set('fontCache', '/tmp/dompdf');
 
             $pdf = new \Dompdf\Dompdf($options);
             $pdf->loadHtml($html, 'UTF-8');
@@ -76,10 +80,17 @@ final class PublicController
             $pdf->stream('catalogo-plasticos-chepito.pdf', ['Attachment' => true]);
         } catch (Throwable $e) {
             if (ob_get_level() > 0) ob_end_clean();
-            error_log('Error generando catálogo PDF: ' . $e->getMessage());
+            error_log(sprintf(
+                'Error generando catálogo PDF [%s] %s: %s en %s:%d',
+                $errorId,
+                get_class($e),
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine()
+            ));
             http_response_code(500);
             header('Content-Type: text/plain; charset=utf-8');
-            echo 'No se pudo generar el catálogo por ahora. Intenta nuevamente más tarde.';
+            echo 'No se pudo generar el catálogo por ahora. Referencia: ' . $errorId;
         }
     }
 }
