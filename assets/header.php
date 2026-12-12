@@ -6,7 +6,7 @@ $coloresHref = $esProducto ? 'index.php#colores' : '#colores';
 $sucursalesHref = $esProducto ? 'index.php#sucursales' : '#sucursales';
 ?>
 <header class="top">
-  <a class="logo" href="<?= htmlspecialchars($inicioHref, ENT_QUOTES, 'UTF-8') ?>">Plásticos <b>Chepito</b></a>
+  <a class="logo" href="<?= htmlspecialchars($inicioHref, ENT_QUOTES, 'UTF-8') ?>">Chepito <b>Plastic</b></a>
   <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="siteNavigation">
     <span></span><span></span><span></span>
   </button>
