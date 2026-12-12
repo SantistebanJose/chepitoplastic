@@ -99,19 +99,23 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
         $image = '';
     }
     $rows = $detalles($caracteristicas);
-    $presentacion = trim((string)($producto['presentacion_venta'] ?? ''));
+    $presentacionOriginal = trim((string)($producto['presentacion_venta'] ?? ''));
+    $presentacion = $presentacionOriginal;
     if ($presentacion !== '') {
         // Production stores short unit labels (e.g. PAQUETE X24). Prefer the
         // descriptive sales quantity already entered in product features.
         if (preg_match('/^PAQUETE\s*X\s*(\d+)$/iu', $presentacion, $match)) {
-            foreach ($rows as [$label, $value]) {
+            foreach ($rows as $index => [$label, $value]) {
                 if (mb_strtolower(trim((string)$label), 'UTF-8') === 'cantidad de venta'
                     && preg_match('/(?:paq(?:uete)?\.?\s*x\s*|x\s*)(\d+)\s*(bolsas?)/iu', (string)$value, $saleMatch)) {
                     $presentacion = 'Paquete de ' . $saleMatch[1] . ' ' . mb_strtolower($saleMatch[2], 'UTF-8');
+                    // The web ficha already shows the sales description; avoid
+                    // displaying the same concept twice in the PDF.
+                    unset($rows[$index]);
                     break;
                 }
             }
-            if ($presentacion === trim((string)($producto['presentacion_venta'] ?? ''))) {
+            if ($presentacion === $presentacionOriginal) {
                 $presentacion = 'Paquete de ' . $match[1];
             }
         }
