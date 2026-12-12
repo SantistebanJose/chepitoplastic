@@ -51,10 +51,13 @@ footer { position: fixed; bottom: -13mm; left: 0; right: 0; border-top: 1px soli
 .cover { background: #123875; color: white; padding: 12mm; margin-bottom: 9mm; border-bottom: 4px solid #ed1c24; }
 .cover h1 { font-size: 23pt; margin: 0 0 2mm; } .cover p { color: #d8e3f8; margin: 0; }
 .product { border: 1px solid #dce3ef; border-top: 3px solid #ed1c24; border-radius: 8px; padding: 7mm; margin: 0 0 7mm; page-break-inside: avoid; }
+.product-head { display: block; width: 100%; margin-bottom: 4mm; }
+.product-copy { display: block; width: 100%; }
+.product-image { display: block; width: 100%; height: 34mm; margin: 0 auto 4mm; text-align: center; }
 .product h2 { color: #123875; font-size: 15pt; margin: 0 0 1mm; }
 .code { color: #687692; font-size: 8pt; margin: 0 0 4mm; }
-.photo { float: right; width: 43mm; height: 43mm; margin: 0 0 4mm 6mm; object-fit: contain; }
-.colors { margin: 0 0 3mm; color: #33415f; } .dot { display: inline-block; width: 3mm; height: 3mm; border: 1px solid #cbd5e1; border-radius: 50%; margin-right: 1mm; }
+.photo { display: inline-block; width: 34mm; height: 32mm; object-fit: contain; }
+.colors { margin: 0 0 3mm; color: #33415f; line-height: 1.8; } .dot { display: inline-block; width: 3mm; height: 3mm; border: 1px solid #cbd5e1; border-radius: 50%; margin-right: 1mm; }
 table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
 th, td { border: 1px solid #dce3ef; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
 th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
@@ -79,7 +82,11 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
         $localImage = realpath(__DIR__ . '/../' . $image);
         $image = $localImage && str_starts_with($localImage, realpath(__DIR__ . '/..') . DIRECTORY_SEPARATOR)
             ? 'file://' . $localImage : '';
-    } elseif (!preg_match('~^https://res\.cloudinary\.com/[A-Za-z0-9_./-]+$~i', $image)) {
+    } elseif (preg_match('~^https://res\.cloudinary\.com/([A-Za-z0-9_-]+)/image/upload/(.*)$~i', $image, $cloudinary)) {
+        // Ask Cloudinary for a smaller JPEG optimized for print, reducing PDF
+        // render time and the final document size without altering source media.
+        $image = 'https://res.cloudinary.com/' . $cloudinary[1] . '/image/upload/f_jpg,q_auto,w_640/' . ltrim($cloudinary[2], '/');
+    } else {
         $image = '';
     }
     $rows = $detalles($caracteristicas);
@@ -89,12 +96,16 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
     $colors = is_array($producto['colores'] ?? null) ? $producto['colores'] : [];
 ?>
 <article class="product">
-  <?php if ($image !== ''): ?><img class="photo" src="<?= $e($image) ?>" alt=""><?php endif; ?>
-  <h2><?= $e($producto['descripcion'] ?? 'Producto') ?></h2>
-  <p class="code">Código: <?= $e($producto['codigo'] ?? '') ?></p>
+  <div class="product-head">
+    <?php if ($image !== ''): ?><div class="product-image"><img class="photo" src="<?= $e($image) ?>" alt=""></div><?php endif; ?>
+    <div class="product-copy">
+      <h2><?= $e($producto['descripcion'] ?? 'Producto') ?></h2>
+      <p class="code">Código: <?= $e($producto['codigo'] ?? '') ?></p>
+    </div>
+  </div>
   <?php if ($colors): ?><p class="colors"><strong>Colores:</strong>
     <?php foreach ($colors as $color): $rgb = (string)($color['rgb'] ?? '#dce3ef'); if (!preg_match('/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i', $rgb)) $rgb = '#dce3ef'; ?>
-      <span class="dot" style="background-color:<?= $e($rgb) ?>"></span><?= $e($color['nombre'] ?? '') ?>&nbsp;
+      <span class="dot" style="background-color:<?= $e($rgb) ?>"></span><?= $e($color['nombre'] ?? '') ?>&nbsp;&nbsp;
     <?php endforeach; ?>
   </p><?php endif; ?>
   <?php if ($rows): ?><table><tbody><?php foreach ($rows as [$label, $value]): ?><tr><th><?= $e($label) ?></th><td><?= $e($value) ?></td></tr><?php endforeach; ?></tbody></table>

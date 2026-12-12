@@ -56,6 +56,29 @@ final class PublicController
             if (!is_file($autoload)) throw new RuntimeException('No está instalada la librería PDF.');
             require_once $autoload;
 
+            // Reuse the rendered PDF for one hour so repeat visitors skip the
+            // database query, remote image downloads, and PDF rendering.
+            $cacheDir = sys_get_temp_dir() . '/chepito-catalog-cache';
+            if (!is_dir($cacheDir) && !mkdir($cacheDir, 0775, true) && !is_dir($cacheDir)) {
+                throw new RuntimeException('No se pudo preparar la caché del catálogo.');
+            }
+            $templatePath = __DIR__ . '/../views/catalogo_pdf.php';
+            $cacheVersion = hash_file('sha256', $templatePath);
+            if ($cacheVersion === false) throw new RuntimeException('No se pudo verificar la plantilla PDF.');
+            $cacheFile = $cacheDir . '/catalogo-' . $cacheVersion . '.pdf';
+            $lockFile = $cacheDir . '/catalogo-' . $cacheVersion . '.lock';
+            $lock = fopen($lockFile, 'c');
+            if ($lock === false || !flock($lock, LOCK_EX)) {
+                throw new RuntimeException('No se pudo bloquear la generación del catálogo.');
+            }
+
+            if (is_file($cacheFile) && filemtime($cacheFile) > time() - 3600) {
+                $this->enviarCatalogoPdf($cacheFile);
+                flock($lock, LOCK_UN);
+                fclose($lock);
+                return;
+            }
+
             $catalogo = (new PublicCatalogModel())->obtenerCatalogo();
             $productos = $catalogo['productos'] ?? [];
             if (!$productos) throw new RuntimeException('No hay productos activos para el catálogo.');
@@ -72,13 +95,28 @@ final class PublicController
             $options->set('tempDir', '/tmp/dompdf');
             $options->set('fontDir', '/tmp/dompdf');
             $options->set('fontCache', '/tmp/dompdf');
+            $options->set('httpContext', stream_context_create([
+                'http' => ['timeout' => 5, 'follow_location' => 0],
+                'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+            ]));
 
             $pdf = new \Dompdf\Dompdf($options);
             $pdf->loadHtml($html, 'UTF-8');
             $pdf->setPaper('A4', 'portrait');
             $pdf->render();
-            $pdf->stream('catalogo-plasticos-chepito.pdf', ['Attachment' => true]);
+            $tempFile = $cacheFile . '.' . bin2hex(random_bytes(4)) . '.tmp';
+            if (file_put_contents($tempFile, $pdf->output(), LOCK_EX) === false || !rename($tempFile, $cacheFile)) {
+                @unlink($tempFile);
+                throw new RuntimeException('No se pudo guardar la caché del catálogo.');
+            }
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            $this->enviarCatalogoPdf($cacheFile);
         } catch (Throwable $e) {
+            if (isset($lock) && is_resource($lock)) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
             if (ob_get_level() > 0) ob_end_clean();
             error_log(sprintf(
                 'Error generando catálogo PDF [%s] %s: %s en %s:%d',
@@ -92,5 +130,15 @@ final class PublicController
             header('Content-Type: text/plain; charset=utf-8');
             echo 'No se pudo generar el catálogo por ahora. Referencia: ' . $errorId;
         }
+    }
+
+    private function enviarCatalogoPdf(string $path): void
+    {
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="catalogo-plasticos-chepito.pdf"');
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: public, max-age=3600');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
     }
 }
