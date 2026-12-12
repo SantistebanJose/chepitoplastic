@@ -7,6 +7,7 @@ $limpiarEtiqueta = static function (string $label): string {
     $label = preg_replace('/\s+/u', ' ', (string)$label);
     return trim((string)$label);
 };
+$normalizar = static fn(string $text): string => strtr(mb_strtolower(trim($text), 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']);
 $detalles = static function (array $source, string $prefix = '') use (&$detalles, $limpiarEtiqueta): array {
     $rows = [];
     foreach ($source as $key => $value) {
@@ -99,26 +100,20 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
         $image = '';
     }
     $rows = $detalles($caracteristicas);
-    $presentacionOriginal = trim((string)($producto['presentacion_venta'] ?? ''));
-    $presentacion = $presentacionOriginal;
+    $presentacion = trim((string)($producto['presentacion_venta'] ?? ''));
     if ($presentacion !== '') {
-        // Production stores short unit labels (e.g. PAQUETE X24). Prefer the
-        // descriptive sales quantity already entered in product features.
-        if (preg_match('/^PAQUETE\s*X\s*(\d+)$/iu', $presentacion, $match)) {
-            foreach ($rows as $index => [$label, $value]) {
-                if (mb_strtolower(trim((string)$label), 'UTF-8') === 'cantidad de venta'
-                    && preg_match('/(?:paq(?:uete)?\.?\s*x\s*|x\s*)(\d+)\s*(bolsas?)/iu', (string)$value, $saleMatch)) {
-                    $presentacion = 'Paquete de ' . $saleMatch[1] . ' ' . mb_strtolower($saleMatch[2], 'UTF-8');
-                    // The web ficha already shows the sales description; avoid
-                    // displaying the same concept twice in the PDF.
-                    unset($rows[$index]);
-                    break;
-                }
-            }
-            if ($presentacion === $presentacionOriginal) {
-                $presentacion = 'Paquete de ' . $match[1];
+        // Keep the PDF aligned with producto.php: the package label is
+        // described from the product's own "Cantidad de venta" feature.
+        foreach ($rows as [$label, $value]) {
+            if ($normalizar((string)$label) === 'cantidad de venta'
+                && preg_match('/(?:\bx\b|×|\bpor\b)\s*(\d+)\s*(.+)$/iu', trim((string)$value), $match)) {
+                $presentacion = 'Paquete de ' . $match[1] . ' ' . trim($match[2]);
+                break;
             }
         }
+        $rows = array_values(array_filter($rows, static function ($row) use ($normalizar): bool {
+            return !in_array($normalizar((string)($row[0] ?? '')), ['presentacion', 'presentacion de venta', 'cantidad de venta'], true);
+        }));
         $rows[] = ['Presentación de venta', $presentacion];
     }
     $colors = is_array($producto['colores'] ?? null) ? $producto['colores'] : [];
