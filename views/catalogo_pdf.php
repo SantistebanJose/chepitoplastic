@@ -75,8 +75,8 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
 </style>
 </head>
 <body>
-<header><span class="brand">Plásticos <em>Chepito</em></span><span class="tagline">Productos plásticos · Fabricación peruana</span></header>
-<footer>Plásticos Chepito · Catálogo de productos · <?= $e($fechaCatalogo) ?> · Desarrollado por CAPTAIN</footer>
+<header><span class="brand">Chepito <em>Plastic</em></span><span class="tagline">Productos plásticos · Fabricación peruana</span></header>
+<footer>Chepito Plastic · Catálogo de productos · <?= $e($fechaCatalogo) ?> · Desarrollado por CAPTAIN</footer>
 <section class="cover"><h1>Nuestro catálogo</h1><p>Productos plásticos para el hogar y tu negocio, directo de fábrica.</p></section>
 <?php foreach ($productos as $producto):
     $caracteristicas = is_array($producto['caracteristicas'] ?? null) ? $producto['caracteristicas'] : [];
