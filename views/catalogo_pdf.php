@@ -2,7 +2,12 @@
 declare(strict_types=1);
 
 $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$detalles = static function (array $source, string $prefix = '') use (&$detalles): array {
+$limpiarEtiqueta = static function (string $label): string {
+    $label = preg_replace('/^caracter[ií]sticas\s*(?:[·:.-]\s*)?/iu', '', trim($label));
+    $label = preg_replace('/\s+/u', ' ', (string)$label);
+    return trim((string)$label);
+};
+$detalles = static function (array $source, string $prefix = '') use (&$detalles, $limpiarEtiqueta): array {
     $rows = [];
     foreach ($source as $key => $value) {
         $name = trim((string)$key);
@@ -19,7 +24,7 @@ $detalles = static function (array $source, string $prefix = '') use (&$detalles
                         if ($featureName !== '' && is_scalar($featureValue) && trim((string)$featureValue) !== '') {
                             $container = in_array($normalized, ['caracteristicas', 'features', 'atributos', 'detalles', 'especificaciones_catalogo'], true)
                                 ? $prefix : $label . ' · ';
-                            $rows[] = [trim($container . $featureName), (string)$featureValue];
+                            $rows[] = [$container . $featureName, (string)$featureValue];
                         }
                     } elseif (is_scalar($item) && trim((string)$item) !== '') {
                         $scalar[] = (string)$item;
@@ -35,7 +40,9 @@ $detalles = static function (array $source, string $prefix = '') use (&$detalles
             $rows[] = [$label, (string)$value];
         }
     }
-    return $rows;
+    foreach ($rows as &$row) $row[0] = $limpiarEtiqueta((string)$row[0]);
+    unset($row);
+    return array_values(array_filter($rows, static fn($row) => $row[0] !== ''));
 };
 $fechaCatalogo = date('d/m/Y');
 ?>
@@ -92,8 +99,23 @@ th { width: 34%; background: #f2f5fb; color: #123875; font-size: 8pt; }
         $image = '';
     }
     $rows = $detalles($caracteristicas);
-    if (trim((string)($producto['presentacion_venta'] ?? '')) !== '') {
-        $rows[] = ['Presentación de venta', (string)$producto['presentacion_venta']];
+    $presentacion = trim((string)($producto['presentacion_venta'] ?? ''));
+    if ($presentacion !== '') {
+        // Production stores short unit labels (e.g. PAQUETE X24). Prefer the
+        // descriptive sales quantity already entered in product features.
+        if (preg_match('/^PAQUETE\s*X\s*(\d+)$/iu', $presentacion, $match)) {
+            foreach ($rows as [$label, $value]) {
+                if (mb_strtolower(trim((string)$label), 'UTF-8') === 'cantidad de venta'
+                    && preg_match('/(?:paq(?:uete)?\.?\s*x\s*|x\s*)(\d+)\s*(bolsas?)/iu', (string)$value, $saleMatch)) {
+                    $presentacion = 'Paquete de ' . $saleMatch[1] . ' ' . mb_strtolower($saleMatch[2], 'UTF-8');
+                    break;
+                }
+            }
+            if ($presentacion === trim((string)($producto['presentacion_venta'] ?? ''))) {
+                $presentacion = 'Paquete de ' . $match[1];
+            }
+        }
+        $rows[] = ['Presentación de venta', $presentacion];
     }
     $colors = is_array($producto['colores'] ?? null) ? $producto['colores'] : [];
 ?>
