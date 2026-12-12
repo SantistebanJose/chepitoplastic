@@ -62,9 +62,15 @@ final class PublicController
             if (!is_dir($cacheDir) && !mkdir($cacheDir, 0775, true) && !is_dir($cacheDir)) {
                 throw new RuntimeException('No se pudo preparar la caché del catálogo.');
             }
+            $catalogo = (new PublicCatalogModel())->obtenerCatalogo();
+            $productos = $catalogo['productos'] ?? [];
+            if (!$productos) throw new RuntimeException('No hay productos activos para el catálogo.');
+
             $templatePath = __DIR__ . '/../views/catalogo_pdf.php';
-            $cacheVersion = hash_file('sha256', $templatePath);
-            if ($cacheVersion === false) throw new RuntimeException('No se pudo verificar la plantilla PDF.');
+            $templateVersion = hash_file('sha256', $templatePath);
+            $dataVersion = hash('sha256', json_encode($productos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            if ($templateVersion === false) throw new RuntimeException('No se pudo verificar la plantilla PDF.');
+            $cacheVersion = hash('sha256', $templateVersion . $dataVersion);
             $cacheFile = $cacheDir . '/catalogo-' . $cacheVersion . '.pdf';
             $lockFile = $cacheDir . '/catalogo-' . $cacheVersion . '.lock';
             $lock = fopen($lockFile, 'c');
@@ -72,16 +78,12 @@ final class PublicController
                 throw new RuntimeException('No se pudo bloquear la generación del catálogo.');
             }
 
-            if (is_file($cacheFile) && filemtime($cacheFile) > time() - 3600) {
+            if (is_file($cacheFile) && filemtime($cacheFile) > time() - 300) {
                 $this->enviarCatalogoPdf($cacheFile);
                 flock($lock, LOCK_UN);
                 fclose($lock);
                 return;
             }
-
-            $catalogo = (new PublicCatalogModel())->obtenerCatalogo();
-            $productos = $catalogo['productos'] ?? [];
-            if (!$productos) throw new RuntimeException('No hay productos activos para el catálogo.');
 
             ob_start();
             require __DIR__ . '/../views/catalogo_pdf.php';
@@ -137,7 +139,7 @@ final class PublicController
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="catalogo-plasticos-chepito.pdf"');
         header('Content-Length: ' . filesize($path));
-        header('Cache-Control: public, max-age=3600');
+        header('Cache-Control: public, max-age=300');
         header('X-Content-Type-Options: nosniff');
         readfile($path);
     }

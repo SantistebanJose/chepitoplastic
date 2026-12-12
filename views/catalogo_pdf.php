@@ -17,7 +17,9 @@ $detalles = static function (array $source, string $prefix = '') use (&$detalles
                         $featureName = trim((string)($item['nombre'] ?? $item['name'] ?? ''));
                         $featureValue = $item['valor'] ?? $item['value'] ?? null;
                         if ($featureName !== '' && is_scalar($featureValue) && trim((string)$featureValue) !== '') {
-                            $rows[] = [trim($label . ' ' . $featureName), (string)$featureValue];
+                            $container = in_array($normalized, ['caracteristicas', 'features', 'atributos', 'detalles', 'especificaciones_catalogo'], true)
+                                ? $prefix : $label . ' · ';
+                            $rows[] = [trim($container . $featureName), (string)$featureValue];
                         }
                     } elseif (is_scalar($item) && trim((string)$item) !== '') {
                         $scalar[] = (string)$item;
