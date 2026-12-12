@@ -1,0 +1,7 @@
+.git
+.gitignore
+.env
+.env.*
+controllers/bd.local.php
+README.md
+CONFIGURACION.md
