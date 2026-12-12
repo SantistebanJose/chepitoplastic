@@ -1,6 +1,6 @@
 <footer>
   <div class="footer-brand">
-    <span>© <?= date('Y') ?> Plásticos Chepito</span>
+    <span>© <?= date('Y') ?> Chepito Plastic</span>
     <span>Hecho en Perú</span>
   </div>
   <div class="footer-social" aria-label="Redes sociales">
@@ -18,3 +18,4 @@
   </div>
   <span class="footer-credit">Desarrollado por <strong>CAPTAIN</strong></span>
 </footer>
+

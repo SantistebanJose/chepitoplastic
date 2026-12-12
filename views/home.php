@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plásticos Chepito | Plástico inyectado hecho en Perú</title>
+<title>Chepito Plastic | Plástico inyectado hecho en Perú</title>
 <meta name="description" content="Fabricamos colgadores, pinzas y matamoscas de plástico inyectado. Mira nuestros productos, colores y sucursales.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
