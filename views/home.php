@@ -207,6 +207,7 @@ section h2{letter-spacing:-.055em;font-size:clamp(2.25rem,4.5vw,4rem);text-wrap:
       <p>Fabricamos colgadores, pinzas y matamoscas en todos los colores. Mira el catálogo y escríbenos para tu pedido.</p>
       <div class="cta">
         <a class="btn red" href="#fabricamos">Ver productos</a>
+        <a class="btn ghost" href="catalogo.php">Descargar catálogo PDF</a>
         <a class="btn ghost" id="wsp" href="#" target="_blank" rel="noopener">Escribir por WhatsApp</a>
       </div>
     </div>

@@ -1,0 +1,12 @@
+{
+  "name": "chepito/plasticos-catalogo",
+  "description": "Generador de catálogo público PDF para Plásticos Chepito",
+  "type": "project",
+  "require": {
+    "dompdf/dompdf": "^3.1"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {}
+  }
+}

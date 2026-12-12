@@ -37,3 +37,7 @@ agregar, quitar o anidar características sin modificar la vista web.
 Los colores se leen de ese JSONB, sin consultar tablas de colores o stock. Para
 que la foto cambie al elegir un color, guarda `imagen_url` para cada variante;
 si falta, se conserva `producto.img_ruta`.
+
+El enlace `Descargar catálogo PDF` genera `catalogo.php` dinámicamente con los
+productos activos. Dompdf se instala durante la construcción de Docker con
+Composer. Las imágenes remotas del PDF están limitadas a `res.cloudinary.com`.
