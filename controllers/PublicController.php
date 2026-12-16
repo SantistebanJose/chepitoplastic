@@ -32,11 +32,11 @@ final class PublicController
         ini_set('display_errors', '0');
         error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
         header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: public, max-age=300');
+        header('Cache-Control: public, max-age=60');
         header('X-Content-Type-Options: nosniff');
 
         try {
-            $catalogo = (new PublicCatalogModel())->obtenerCatalogo();
+            $catalogo = PublicCatalogModel::obtenerCatalogoCacheado();
             echo json_encode(['ok' => true] + $catalogo, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         } catch (Throwable $e) {
             error_log('Error cargando catálogo público: ' . $e->getMessage());
@@ -62,7 +62,7 @@ final class PublicController
             if (!is_dir($cacheDir) && !mkdir($cacheDir, 0775, true) && !is_dir($cacheDir)) {
                 throw new RuntimeException('No se pudo preparar la caché del catálogo.');
             }
-            $catalogo = (new PublicCatalogModel())->obtenerCatalogo();
+            $catalogo = PublicCatalogModel::obtenerCatalogoCacheado();
             $productos = $catalogo['productos'] ?? [];
             if (!$productos) throw new RuntimeException('No hay productos activos para el catálogo.');
 

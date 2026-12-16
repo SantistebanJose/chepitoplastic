@@ -11,6 +11,13 @@ Render mediante `PUB_DB_HOST`, `PUB_DB_PORT`, `PUB_DB_NAME`, `PUB_DB_USER` y
 `PUB_DB_PASS`. El código trae host, puerto, base y usuario por defecto; la clave
 se debe configurar como variable secreta en Render.
 
+La API y el PDF comparten una caché del catálogo por instancia, guardada fuera
+del directorio público. Por defecto se actualiza cada 600 segundos. Se puede
+ajustar en Render con `CATALOG_CACHE_TTL_SECONDS` (entre 60 y 3600 segundos).
+Si la base falla durante una actualización, se sirve la última copia disponible
+por hasta 24 horas. En un despliegue con varias instancias, cada instancia
+mantiene su propia copia temporal.
+
 En `localhost`, `controllers/bd.php` puede leer `controllers/bd.local.php`.
 Ese archivo está excluido de Git y no se usa en Render.
 

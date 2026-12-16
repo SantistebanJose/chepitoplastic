@@ -12,6 +12,92 @@ final class PublicCatalogModel
         $this->db = conectar_oll_BD();
     }
 
+    /**
+     * Returns the last catalog snapshot and queries PostgreSQL only when its
+     * cache expires. The cache is per Render instance and lives outside the
+     * public document root.
+     */
+    public static function obtenerCatalogoCacheado(): array
+    {
+        $ttl = filter_var(getenv('CATALOG_CACHE_TTL_SECONDS') ?: '600', FILTER_VALIDATE_INT);
+        $ttl = $ttl !== false ? max(60, min(3600, $ttl)) : 600;
+        $cacheDir = sys_get_temp_dir() . '/chepito-public-catalog-v1';
+        $cacheFile = $cacheDir . '/catalog.json';
+        $lockFile = $cacheDir . '/catalog.lock';
+        $now = time();
+
+        $snapshot = self::readCatalogSnapshot($cacheFile);
+        if ($snapshot !== null && $now - $snapshot['generated_at'] < $ttl) {
+            return $snapshot['catalog'];
+        }
+
+        if (!is_dir($cacheDir) && !mkdir($cacheDir, 0775, true) && !is_dir($cacheDir)) {
+            if ($snapshot !== null && $now - $snapshot['generated_at'] < 86400) return $snapshot['catalog'];
+            throw new RuntimeException('No se pudo crear la caché del catálogo público.');
+        }
+
+        $lock = fopen($lockFile, 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            if ($snapshot !== null && $now - $snapshot['generated_at'] < 86400) return $snapshot['catalog'];
+            throw new RuntimeException('No se pudo bloquear la actualización de la caché del catálogo.');
+        }
+
+        try {
+            // Another request may have refreshed the snapshot while we waited.
+            $snapshot = self::readCatalogSnapshot($cacheFile);
+            $now = time();
+            if ($snapshot !== null && $now - $snapshot['generated_at'] < $ttl) {
+                return $snapshot['catalog'];
+            }
+
+            $catalog = (new self())->obtenerCatalogo();
+            $encoded = json_encode(
+                ['generated_at' => $now, 'catalog' => $catalog],
+                JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+            );
+            $temporaryFile = $cacheFile . '.' . bin2hex(random_bytes(6)) . '.tmp';
+            if (file_put_contents($temporaryFile, $encoded, LOCK_EX) === false || !rename($temporaryFile, $cacheFile)) {
+                @unlink($temporaryFile);
+                throw new RuntimeException('No se pudo guardar la caché del catálogo público.');
+            }
+            return $catalog;
+        } catch (Throwable $e) {
+            if ($snapshot !== null && time() - $snapshot['generated_at'] < 86400) {
+                error_log('Usando caché anterior del catálogo por error de actualización: ' . $e->getMessage());
+                return $snapshot['catalog'];
+            }
+            throw $e;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private static function readCatalogSnapshot(string $path): ?array
+    {
+        if (!is_file($path)) return null;
+        $raw = @file_get_contents($path);
+        if (!is_string($raw) || $raw === '') return null;
+
+        try {
+            $snapshot = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        if (!is_array($snapshot)
+            || !isset($snapshot['generated_at'], $snapshot['catalog'])
+            || !is_numeric($snapshot['generated_at'])
+            || !is_array($snapshot['catalog'])) {
+            return null;
+        }
+
+        return [
+            'generated_at' => (int)$snapshot['generated_at'],
+            'catalog' => $snapshot['catalog'],
+        ];
+    }
+
     public function obtenerCatalogo(): array
     {
         $productos = $this->db->query(
